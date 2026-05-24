@@ -16,23 +16,24 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import l1 from "../assets/mockup/light/L1.jpg";
-import l2 from "../assets/mockup/light/L2.jpg";
-import l3 from "../assets/mockup/light/L3.jpg";
-import l4 from "../assets/mockup/light/L4.jpg";
-import l5 from "../assets/mockup/light/L5.jpg";
-
-import d1 from "../assets/mockup/dark/D1.jpg";
-import d2 from "../assets/mockup/dark/D2.jpg";
-import d3 from "../assets/mockup/dark/D3.jpg";
-import d4 from "../assets/mockup/dark/D4.jpg";
-import d5 from "../assets/mockup/dark/D5.jpg";
-
 import ThemeToggle from "../components/ThemeToggle";
 import { useAppStore } from "../store/useAppStore";
 
-const lightMockups = [l1, l2, l3, l4, l5];
-const darkMockups = [d1, d2, d3, d4, d5];
+const lightMockups = [
+  "/mockup/light/L1.jpg",
+  "/mockup/light/L2.jpg",
+  "/mockup/light/L3.jpg",
+  "/mockup/light/L4.jpg",
+  "/mockup/light/L5.jpg",
+];
+
+const darkMockups = [
+  "/mockup/dark/D1.jpg",
+  "/mockup/dark/D2.jpg",
+  "/mockup/dark/D3.jpg",
+  "/mockup/dark/D4.jpg",
+  "/mockup/dark/D5.jpg",
+];
 
 export default function LandingPage() {
   const isDarkMode = useAppStore((state) => state.isDarkMode);
@@ -147,6 +148,9 @@ export default function LandingPage() {
                     className="w-full h-auto opacity-0 pointer-events-none block"
                     alt=""
                     aria-hidden="true"
+                    loading="eager"
+                    width={1280}
+                    height={720}
                   />
 
                   {mockups.map((mockup, index) => (
@@ -162,6 +166,9 @@ export default function LandingPage() {
                         src={mockup}
                         alt={`LazyOwl Screenshot ${index + 1}`}
                         className="w-full h-full object-contain"
+                        loading={index === 0 ? "eager" : "lazy"}
+                        width={1280}
+                        height={720}
                       />
                       {/* Subtle gradient overlay to make controls pop */}
                       <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10"></div>

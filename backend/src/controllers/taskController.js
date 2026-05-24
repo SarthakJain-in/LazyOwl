@@ -1,6 +1,7 @@
 import Task from "../models/Task.js";
 import Roadmap from "../models/Roadmap.js";
 import DailyActivity from "../models/DailyActivity.js";
+import Module from "../models/Module.js";
 
 // Helper function to recalculate and sync Roadmap progress
 const syncRoadmapProgress = async (roadmapId) => {
@@ -43,13 +44,46 @@ export const getTasks = async (req, res) => {
 // @route   POST /api/tasks
 export const createTask = async (req, res) => {
   try {
-    const { roadmapId, title, moduleId, durationMinutes, description, order } = req.body;
+    let { roadmapId, title, moduleId, moduleName, durationMinutes, description, order } = req.body;
+
+    // If moduleId is not provided but moduleName is, find or create the Module dynamically
+    if (!moduleId && moduleName) {
+      const cleanModuleName = moduleName.trim();
+      
+      // Look for a case-insensitive name match under this roadmap to avoid casing duplicates
+      let moduleObj = await Module.findOne({
+        roadmapId,
+        title: { $regex: new RegExp(`^${cleanModuleName}$`, "i") }
+      });
+
+      if (!moduleObj) {
+        // Calculate sequence order for the new module
+        const moduleCount = await Module.countDocuments({ roadmapId });
+        moduleObj = await Module.create({
+          roadmapId,
+          title: cleanModuleName,
+          order: moduleCount
+        });
+      }
+
+      moduleId = moduleObj._id;
+    }
+
+    if (!moduleId) {
+      return res.status(400).json({ message: "Either moduleId or moduleName is required" });
+    }
+
+    // Calculate sequence order dynamically to place the task at the very end of the module
+    let taskOrder = order;
+    if (taskOrder === undefined) {
+      taskOrder = await Task.countDocuments({ moduleId });
+    }
 
     const newTask = await Task.create({
       roadmapId,
       title,
       moduleId,
-      order: order || 0,
+      order: taskOrder,
       durationMinutes: durationMinutes || 30,
       description: description || "",
     });

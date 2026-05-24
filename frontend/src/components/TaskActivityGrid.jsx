@@ -178,6 +178,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       <button
                         onClick={() => setDropdownYear((prev) => prev - 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
+                        aria-label="Previous year"
                       >
                         <ChevronLeft size={12} />
                       </button>
@@ -185,6 +186,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       <button
                         onClick={() => setDropdownYear((prev) => prev + 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
+                        aria-label="Next year"
                       >
                         <ChevronRight size={12} />
                       </button>
@@ -221,12 +223,14 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 <button
                   onClick={handlePrevMonth}
                   className="p-1.5 hover:bg-forge-surfaceHover text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
+                  aria-label="Previous month"
                 >
                   <ChevronLeft size={14} />
                 </button>
                 <button
                   onClick={handleNextMonth}
                   className="p-1.5 border-l border-forge-border hover:bg-forge-surfaceHover text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
+                  aria-label="Next month"
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -238,6 +242,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
               onClick={() => onToggleExpand(true)}
               className="p-2 border border-forge-border hover:border-forge-textSecondary hover:bg-forge-surfaceHover rounded-lg text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-all duration-200"
               title="Expand detailed calendar"
+              aria-label="Expand detailed calendar"
             >
               <Maximize2 size={14} />
             </button>
@@ -331,6 +336,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       <button
                         onClick={() => setDropdownYear((prev) => prev - 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
+                        aria-label="Previous year"
                       >
                         <ChevronLeft size={12} />
                       </button>
@@ -338,6 +344,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       <button
                         onClick={() => setDropdownYear((prev) => prev + 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
+                        aria-label="Next year"
                       >
                         <ChevronRight size={12} />
                       </button>
@@ -374,12 +381,14 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 <button
                   onClick={handlePrevMonth}
                   className="p-1.5 hover:bg-forge-surfaceHover text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
+                  aria-label="Previous month"
                 >
                   <ChevronLeft size={14} />
                 </button>
                 <button
                   onClick={handleNextMonth}
                   className="p-1.5 border-l border-forge-border hover:bg-forge-surfaceHover text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
+                  aria-label="Next month"
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -390,6 +399,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 onClick={() => onToggleExpand(false)}
                 className="p-2 border border-forge-border hover:border-forge-accent hover:bg-forge-surfaceHover rounded-lg text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-all duration-200"
                 title="Minimize View"
+                aria-label="Minimize calendar"
               >
                 <Minimize2 size={14} />
               </button>
@@ -523,6 +533,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
             <button 
               onClick={() => setActiveModalDay(null)}
               className="p-1.5 hover:bg-forge-surfaceHover rounded-lg text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
+              aria-label="Close details"
             >
               <X size={18} />
             </button>

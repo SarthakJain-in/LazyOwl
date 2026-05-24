@@ -14,6 +14,14 @@ if (!BASE_URL && import.meta.env.PROD) {
   console.error("⚠️ CRITICAL DEPLOYMENT WARNING: VITE_API_BASE_URL environment variable is missing. API calls will fail.");
 }
 
+// Singleton request cache to cleanly deduplicate parallel duplicate API calls
+const activeRequests = {
+  tasks: null,
+  streak: null,
+  roadmaps: null,
+  activity: {}, // maps monthStr -> Promise
+};
+
 export const useAppStore = create((set, get) => ({
   tasks: [],
   modules: [],
@@ -137,61 +145,97 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
-  // 1. Fetch tasks using the service
+  // 1. Fetch tasks using the service (Deduplicated)
   fetchTasks: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const data = await taskService.getTasks();
-      set({ tasks: data, isLoading: false });
-    } catch (error) {
-      console.error("Error fetching tasks:", error);
-      set({ error: error.message, isLoading: false });
+    if (activeRequests.tasks) {
+      return activeRequests.tasks;
     }
+
+    set({ isLoading: true, error: null });
+    activeRequests.tasks = (async () => {
+      try {
+        const data = await taskService.getTasks();
+        set({ tasks: data, isLoading: false });
+      } catch (error) {
+        console.error("Error fetching tasks:", error);
+        set({ error: error.message, isLoading: false });
+        throw error;
+      } finally {
+        activeRequests.tasks = null; // Clear cache on completion
+      }
+    })();
+
+    return activeRequests.tasks;
   },
 
   fetchStreak: async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/tasks/streak`, {
-        headers: { ...getAuthHeaders() },
-      });
-      const data = await response.json();
-      set({ streak: data.streak });
-    } catch (error) {
-      console.error("Error fetching streak:", error);
+    if (activeRequests.streak) {
+      return activeRequests.streak;
     }
+
+    activeRequests.streak = (async () => {
+      try {
+        const response = await fetch(`${BASE_URL}/api/tasks/streak`, {
+          headers: { ...getAuthHeaders() },
+        });
+        const data = await response.json();
+        set({ streak: data.streak });
+      } catch (error) {
+        console.error("Error fetching streak:", error);
+        throw error;
+      } finally {
+        activeRequests.streak = null; // Clear cache on completion
+      }
+    })();
+
+    return activeRequests.streak;
   },
 
   fetchActivity: async (monthStr) => {
+    if (activeRequests.activity[monthStr]) {
+      return activeRequests.activity[monthStr];
+    }
+
     const cachedData = get().activityCache?.[monthStr];
     if (cachedData) {
       // 1. Instant cache load! No spinner, no delay.
       set({ activity: cachedData, isLoading: false });
       
-      // 2. Fetch silently in the background to ensure data freshness
-      activityService.getActivity(monthStr)
+      // 2. Fetch silently in the background to ensure data freshness (Deduplicated)
+      activeRequests.activity[monthStr] = activityService.getActivity(monthStr)
         .then((data) => {
           set((state) => ({
             activity: data,
             activityCache: { ...state.activityCache, [monthStr]: data }
           }));
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          delete activeRequests.activity[monthStr];
+        });
       return;
     }
 
     // If not cached, clear activity immediately to prevent visual bleed-over
     set({ activity: [], isLoading: true, error: null });
-    try {
-      const data = await activityService.getActivity(monthStr);
-      set((state) => ({
-        activity: data,
-        isLoading: false,
-        activityCache: { ...state.activityCache, [monthStr]: data }
-      }));
-    } catch (error) {
-      console.error("Error fetching daily activity:", error);
-      set({ error: error.message, isLoading: false });
-    }
+    activeRequests.activity[monthStr] = (async () => {
+      try {
+        const data = await activityService.getActivity(monthStr);
+        set((state) => ({
+          activity: data,
+          isLoading: false,
+          activityCache: { ...state.activityCache, [monthStr]: data }
+        }));
+      } catch (error) {
+        console.error("Error fetching daily activity:", error);
+        set({ error: error.message, isLoading: false });
+        throw error;
+      } finally {
+        delete activeRequests.activity[monthStr];
+      }
+    })();
+
+    return activeRequests.activity[monthStr];
   },
 
   // 2. Toggle Task Status (Optimistic Update)
@@ -309,12 +353,14 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
-  // 3. Add a new task
+  // 3. Add a new task (Saves task and syncs module structures)
   addTask: async (taskData) => {
     try {
       const newTask = await taskService.createTask(taskData);
       // Add the new task to the end of the list in the UI
       set((state) => ({ tasks: [...state.tasks, newTask] }));
+      // Fetch fresh roadmaps and modules list to ensure newly created modules show up in the UI
+      await get().fetchRoadmaps();
     } catch (error) {
       console.error("Error creating task:", error);
     }
@@ -427,16 +473,27 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
-  // --- ROADMAP ACTIONS ---
+  // --- ROADMAP ACTIONS --- (Deduplicated)
   fetchRoadmaps: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const data = await roadmapService.getAllRoadmaps();
-      set({ roadmaps: data, isLoading: false });
-    } catch (error) {
-      console.error("Error fetching roadmaps:", error);
-      set({ error: error.message, isLoading: false });
+    if (activeRequests.roadmaps) {
+      return activeRequests.roadmaps;
     }
+
+    set({ isLoading: true, error: null });
+    activeRequests.roadmaps = (async () => {
+      try {
+        const data = await roadmapService.getAllRoadmaps();
+        set({ roadmaps: data, isLoading: false });
+      } catch (error) {
+        console.error("Error fetching roadmaps:", error);
+        set({ error: error.message, isLoading: false });
+        throw error;
+      } finally {
+        activeRequests.roadmaps = null; // Clear cache on completion
+      }
+    })();
+
+    return activeRequests.roadmaps;
   },
 
   addRoadmap: async (roadmapData) => {

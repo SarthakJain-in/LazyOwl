@@ -94,6 +94,7 @@ export default function TaskList() {
                   if (!isCompleting) handleGracefulComplete(task._id);
                 }}
                 className={`mt-0.5 transition-colors shrink-0 ${isCompleting ? "text-green-500" : "text-forge-textSecondary group-hover:text-forge-accent"}`}
+                aria-label={`Complete task: ${task.title}`}
               >
                 {isCompleting || task.isCompleted ? (
                   <CheckCircle2

@@ -18,6 +18,7 @@ export default function ThemeToggle() {
       onClick={handleToggle}
       className="p-2 rounded-full border border-forge-border/60 text-forge-textSecondary hover:text-forge-textPrimary hover:border-forge-textPrimary transition-colors relative overflow-hidden group flex items-center justify-center w-11 h-11 active:scale-95"
       title="Toggle Theme"
+      aria-label="Toggle dark mode"
     >
       <div className="relative w-6 h-6 flex items-center justify-center">
         {isDarkMode ? (
