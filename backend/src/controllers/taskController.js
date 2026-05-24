@@ -1,5 +1,6 @@
 import Task from "../models/Task.js";
 import Roadmap from "../models/Roadmap.js";
+import DailyActivity from "../models/DailyActivity.js";
 
 // Helper function to recalculate and sync Roadmap progress
 const syncRoadmapProgress = async (roadmapId) => {
@@ -74,6 +75,8 @@ export const updateTaskStatus = async (req, res) => {
       return res.status(404).json({ message: "Task not found" });
     }
 
+    const previousCompletedAt = task.completedAt;
+
     // 1. Toggle the task status
     task.isCompleted = !task.isCompleted;
     task.completedAt = task.isCompleted ? new Date() : null;
@@ -81,6 +84,35 @@ export const updateTaskStatus = async (req, res) => {
 
     // 2. Recalculate the new progress for the parent Roadmap
     await syncRoadmapProgress(task.roadmapId);
+
+    // 3. Atomic DailyActivity Synchronisation
+    const roadmap = await Roadmap.findById(task.roadmapId);
+    if (roadmap) {
+      const userId = roadmap.userId;
+
+      if (task.isCompleted) {
+        // completed -> add task reference to local client date
+        const dateStr = req.body.localDate || new Date().toISOString().split("T")[0];
+        await DailyActivity.findOneAndUpdate(
+          { userId, date: dateStr },
+          { $addToSet: { tasks: task._id } },
+          { upsert: true, new: true }
+        );
+      } else if (previousCompletedAt) {
+        // uncompleted -> remove task reference from completion date
+        const dateStr = new Date(previousCompletedAt).toISOString().split("T")[0];
+        const activity = await DailyActivity.findOneAndUpdate(
+          { userId, date: dateStr },
+          { $pull: { tasks: task._id } },
+          { new: true }
+        );
+
+        // Delete the activity log if no tasks or focus seconds remain on that day
+        if (activity && activity.tasks.length === 0 && activity.focusSeconds === 0) {
+          await DailyActivity.deleteOne({ _id: activity._id });
+        }
+      }
+    }
 
     res.status(200).json(updatedTask);
   } catch (error) {
@@ -124,10 +156,32 @@ export const deleteTask = async (req, res) => {
     }
 
     const roadmapId = task.roadmapId;
+    const wasCompleted = task.isCompleted;
+    const completedAt = task.completedAt;
+
     await task.deleteOne();
 
     // Recalculate roadmap progress (removing a task might bump up the completion percentage)
     await syncRoadmapProgress(roadmapId);
+
+    // If the task was completed, pull its reference from DailyActivity
+    if (wasCompleted && completedAt) {
+      const roadmap = await Roadmap.findById(roadmapId);
+      if (roadmap) {
+        const userId = roadmap.userId;
+        const dateStr = new Date(completedAt).toISOString().split("T")[0];
+        const activity = await DailyActivity.findOneAndUpdate(
+          { userId, date: dateStr },
+          { $pull: { tasks: task._id } },
+          { new: true }
+        );
+
+        // Delete the activity log if no tasks or focus seconds remain on that day
+        if (activity && activity.tasks.length === 0 && activity.focusSeconds === 0) {
+          await DailyActivity.deleteOne({ _id: activity._id });
+        }
+      }
+    }
 
     res.status(200).json({ message: "Task deleted successfully" });
   } catch (error) {

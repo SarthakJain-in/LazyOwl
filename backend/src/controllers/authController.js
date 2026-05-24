@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
+import DailyActivity from "../models/DailyActivity.js";
 
 // Helper function to generate the VIP pass
 const generateToken = (id) => {
@@ -87,6 +88,14 @@ export const addFocusTime = async (req, res) => {
 
     user.totalFocusSeconds = (user.totalFocusSeconds || 0) + focusSeconds;
     await user.save();
+
+    // Dynamically increment daily focus minutes in user's DailyActivity record
+    const dateStr = req.body.localDate || new Date().toISOString().split("T")[0];
+    await DailyActivity.findOneAndUpdate(
+      { userId: req.user._id, date: dateStr },
+      { $inc: { focusSeconds } },
+      { upsert: true, new: true }
+    );
 
     res.json({ totalFocusSeconds: user.totalFocusSeconds });
   } catch (error) {

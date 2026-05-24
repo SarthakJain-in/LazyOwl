@@ -6,6 +6,7 @@ import { noteService } from "../services/noteService";
 import { noteFolderService } from "../services/noteFolderService";
 import { authService } from "../services/authService";
 import { getAuthHeaders } from "../services/authService";
+import { activityService } from "../services/activityService";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -20,6 +21,8 @@ export const useAppStore = create((set, get) => ({
   notes: [],
   noteFolders: [],
   streak: 0,
+  activity: [],
+  activityCache: {}, // Local memory cache for fast month transitions
   isLoading: false,
   isGenerating: false,
   isImporting: false,
@@ -158,14 +161,110 @@ export const useAppStore = create((set, get) => ({
     }
   },
 
+  fetchActivity: async (monthStr) => {
+    const cachedData = get().activityCache?.[monthStr];
+    if (cachedData) {
+      // 1. Instant cache load! No spinner, no delay.
+      set({ activity: cachedData, isLoading: false });
+      
+      // 2. Fetch silently in the background to ensure data freshness
+      activityService.getActivity(monthStr)
+        .then((data) => {
+          set((state) => ({
+            activity: data,
+            activityCache: { ...state.activityCache, [monthStr]: data }
+          }));
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // If not cached, clear activity immediately to prevent visual bleed-over
+    set({ activity: [], isLoading: true, error: null });
+    try {
+      const data = await activityService.getActivity(monthStr);
+      set((state) => ({
+        activity: data,
+        isLoading: false,
+        activityCache: { ...state.activityCache, [monthStr]: data }
+      }));
+    } catch (error) {
+      console.error("Error fetching daily activity:", error);
+      set({ error: error.message, isLoading: false });
+    }
+  },
+
   // 2. Toggle Task Status (Optimistic Update)
   toggleTask: async (taskId) => {
     const previousTasks = get().tasks;
     const previousRoadmaps = get().roadmaps;
     const previousStreak = get().streak;
+    const previousActivity = get().activity;
 
-    // 1. Optimistic UI Update: Toggle task instantly
-    set({
+    const taskToToggle = previousTasks.find((t) => t._id === taskId);
+    let updatedActivity = [...previousActivity];
+
+    if (taskToToggle) {
+      const isNowCompleted = !taskToToggle.isCompleted;
+      const todayStr = new Date().toISOString().split("T")[0]; // client local date format YYYY-MM-DD
+
+      if (isNowCompleted) {
+        // Complete: Add task reference to activity store
+        const dayRecordIdx = updatedActivity.findIndex((a) => a.date === todayStr);
+        if (dayRecordIdx !== -1) {
+          const record = updatedActivity[dayRecordIdx];
+          if (!record.tasks.some((t) => t._id === taskId)) {
+            updatedActivity[dayRecordIdx] = {
+              ...record,
+              tasks: [
+                ...record.tasks,
+                {
+                  _id: taskId,
+                  title: taskToToggle.title,
+                  durationMinutes: taskToToggle.durationMinutes,
+                  roadmapId: taskToToggle.roadmapId, // reference
+                },
+              ],
+            };
+          }
+        } else {
+          updatedActivity.push({
+            date: todayStr,
+            focusSeconds: 0,
+            tasks: [
+              {
+                _id: taskId,
+                title: taskToToggle.title,
+                durationMinutes: taskToToggle.durationMinutes,
+                roadmapId: taskToToggle.roadmapId,
+              },
+            ],
+          });
+        }
+      } else {
+        // Uncomplete: Remove task reference from activity logs
+        updatedActivity = updatedActivity
+          .map((record) => {
+            if (record.tasks.some((t) => t._id === taskId)) {
+              return {
+                ...record,
+                tasks: record.tasks.filter((t) => t._id !== taskId),
+              };
+            }
+            return record;
+          })
+          .filter((record) => record.tasks.length > 0 || record.focusSeconds > 0);
+      }
+    }
+
+    // 1. Optimistic UI Update: Toggle task and activity instantly
+    const currentMonthKey = new Date().toISOString().substring(0, 7);
+    set((state) => ({
+      activity: updatedActivity,
+      activityCache: {
+        ...state.activityCache,
+        [currentMonthKey]: updatedActivity
+      },
       tasks: previousTasks.map((task) => {
         if (task._id === taskId) {
           const isNowCompleted = !task.isCompleted;
@@ -177,23 +276,36 @@ export const useAppStore = create((set, get) => ({
         }
         return task;
       }),
-    });
+    }));
 
     try {
-      // 2. Call the backend
-      await taskService.toggleTask(taskId);
+      // 2. Call the backend with the client local date string (for timezone safety)
+      const todayStr = new Date().toISOString().split("T")[0];
+      const response = await fetch(`${BASE_URL}/api/tasks/${taskId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ localDate: todayStr }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update task status");
+      }
 
       // 3. Success! Now fetch the fresh data that the backend just recalculated
-      // We do this because the backend handles the Roadmap % and the Streak logic
       await Promise.all([get().fetchRoadmaps(), get().fetchStreak()]);
     } catch (error) {
       console.error("API Error, reverting UI:", error);
       // 4. If backend fails, revert everything back to the previous state
-      set({
+      set((state) => ({
         tasks: previousTasks,
         roadmaps: previousRoadmaps,
         streak: previousStreak,
-      });
+        activity: previousActivity,
+        activityCache: {
+          ...state.activityCache,
+          [currentMonthKey]: previousActivity
+        }
+      }));
     }
   },
 

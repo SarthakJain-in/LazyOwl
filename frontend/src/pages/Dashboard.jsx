@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useAppStore } from "../store/useAppStore";
 import { Link } from "react-router-dom";
 import TaskList from "../components/TaskList";
 import AddTaskForm from "../components/AddTaskForm";
+import TaskActivityGrid from "../components/TaskActivityGrid";
 import {
   Flame,
   Clock,
-  Target,
   Map,
   ArrowRight,
   CheckCircle2,
@@ -16,6 +16,8 @@ import {
 export default function Dashboard() {
   const { user, tasks, roadmaps, streak, fetchTasks, fetchRoadmaps, fetchStreak } =
     useAppStore();
+
+  const [isActivityExpanded, setIsActivityExpanded] = useState(false);
 
   useEffect(() => {
     fetchTasks();
@@ -31,9 +33,6 @@ export default function Dashboard() {
   const activeTasks = tasks.filter((task) =>
     activeRoadmapIds.includes(task.roadmapId),
   );
-
-  const totalTasks = activeTasks.length;
-  const completedTasks = activeTasks.filter((task) => task.isCompleted).length;
 
   // 3. Calculate Lifetime Total Hours from Focus Tracker
   let totalFocusSeconds = user?.totalFocusSeconds;
@@ -59,71 +58,104 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5 animate-in fade-in duration-500">
-      {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-forge-surface p-5 rounded-xl border border-forge-border shadow-brand flex items-center gap-4">
-          <div className="p-3 rounded-lg bg-orange-500/10">
-            <Flame
-              className={
-                streak > 0
-                  ? "text-orange-500 animate-pulse"
-                  : "text-forge-textSecondary"
-              }
-              size={24}
-            />
+      
+      {/* Swaps parent grid template columns to animate column width transitions smoothly */}
+      <div className={`grid grid-cols-1 gap-5 items-start transition-[grid-template-columns] duration-500 ease-in-out ${isActivityExpanded ? "lg:grid-cols-[1fr_2fr]" : "lg:grid-cols-[2fr_1fr]"}`}>
+        
+        {/* LEFT COLUMN: Stacked Stats, Up Next & Today's Wins */}
+        <div className="w-full space-y-5">
+          
+          {/* Stats Group (Streak & Total Time: side-by-side at 2/3 width, vertically stacked at 1/3 width) */}
+          <div className={`grid gap-4 transition-all duration-500 ease-in-out ${isActivityExpanded ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+            {/* Current Streak Card */}
+            <div className="bg-forge-surface p-5 rounded-xl border border-forge-border shadow-brand flex items-center gap-4 transition-all duration-500 ease-in-out">
+              <div className="p-3 rounded-lg bg-orange-500/10">
+                <Flame
+                  className={
+                    streak > 0
+                      ? "text-orange-500 animate-pulse"
+                      : "text-forge-textSecondary"
+                  }
+                  size={24}
+                />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-forge-textSecondary uppercase tracking-wider">
+                  Current Streak
+                </p>
+                <h3 className="text-2xl font-bold text-forge-textPrimary mt-0.5">
+                  {streak}
+                </h3>
+              </div>
+            </div>
+
+            {/* Total Focus Time Card */}
+            <div className="bg-forge-surface p-5 rounded-xl border border-forge-border shadow-brand flex items-center gap-4 transition-all duration-500 ease-in-out">
+              <div className="p-3 rounded-lg bg-forge-accent/10">
+                <Clock className="text-forge-accent" size={24} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-forge-textSecondary uppercase tracking-wider">
+                  Total Time
+                </p>
+                <h3 className="text-2xl font-bold text-forge-textPrimary mt-0.5">
+                  {totalTimeDisplay}
+                </h3>
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-forge-textSecondary uppercase tracking-wider">
-              Current Streak
-            </p>
-            <h3 className="text-2xl font-bold text-forge-textPrimary mt-0.5">
-              {streak}
-            </h3>
+
+          {/* Bottom section: Up Next & Today's Wins stacked vertically in the Left Column */}
+          <div className="flex flex-col gap-5 w-full">
+            {/* Up Next Section */}
+            <div className="bg-forge-surface p-6 rounded-xl border border-forge-border shadow-brand transition-all duration-500 ease-in-out w-full">
+              <h3 className="text-lg font-bold text-forge-textPrimary mb-4">
+                Up Next
+              </h3>
+              <AddTaskForm />
+              <TaskList />
+            </div>
+
+            {/* Recently Completed Section (Sitting directly at the bottom of Up Next) */}
+            {recentlyCompleted.length > 0 && (
+              <div className="bg-forge-surface p-6 rounded-xl border border-forge-border shadow-brand transition-all duration-500 ease-in-out w-full">
+                <h3 className="text-lg font-bold text-forge-textPrimary mb-4 flex items-center gap-2">
+                  <CheckCircle2 size={20} className="text-forge-success" /> Today's Wins
+                </h3>
+                <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2">
+                  {recentlyCompleted.map((task) => (
+                    <div
+                      key={task._id}
+                      className="flex items-center gap-3 p-2.5 bg-forge-success/5 border border-forge-success/20 rounded-lg opacity-90 shrink-0"
+                    >
+                      <div className="bg-forge-success/20 text-forge-success p-1.5 rounded-full shrink-0">
+                        <Check size={12} strokeWidth={3} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-forge-textPrimary truncate line-through decoration-forge-success/30">
+                          {task.title}
+                        </p>
+                        <p className="text-[9px] font-bold text-forge-success uppercase tracking-tighter">
+                          Completed{" "}
+                          {new Date(task.completedAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="bg-forge-surface p-5 rounded-xl border border-forge-border shadow-brand flex items-center gap-4">
-          <div className="p-3 rounded-lg bg-forge-accent/10">
-            <Clock className="text-forge-accent" size={24} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-forge-textSecondary uppercase tracking-wider">
-              Total Time
-            </p>
-            <h3 className="text-2xl font-bold text-forge-textPrimary mt-0.5">
-              {totalTimeDisplay}
-            </h3>
-          </div>
-        </div>
+        {/* RIGHT COLUMN: Productivity Map (Compact or Expanded) & Active Journeys */}
+        <div className="w-full space-y-5">
+          {/* Productivity Map - Anchored permanently here, updates display internally based on state */}
+          <TaskActivityGrid isExpanded={isActivityExpanded} onToggleExpand={setIsActivityExpanded} />
 
-        <div className="bg-forge-surface p-5 rounded-xl border border-forge-border shadow-brand flex items-center gap-4">
-          <div className="p-3 rounded-lg bg-forge-accent/10">
-            <Target className="text-forge-accent" size={24} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-forge-textSecondary uppercase tracking-wider">
-              Tasks Progress
-            </p>
-            <h3 className="text-2xl font-bold text-forge-textPrimary mt-0.5">
-              {completedTasks} / {totalTasks}
-            </h3>
-          </div>
-        </div>
-      </div>
-
-      {/* Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-        {/* Left Column: Tasks */}
-        <div className="bg-forge-surface p-6 rounded-xl border border-forge-border shadow-brand">
-          <h3 className="text-lg font-bold text-forge-textPrimary mb-4">
-            Up Next
-          </h3>
-          <AddTaskForm />
-          <TaskList />
-        </div>
-
-        {/* Right Column*/}
-        <div className="space-y-5">
           {/* Active Journeys */}
           <div className="bg-forge-surface p-6 rounded-xl border border-forge-border shadow-brand">
             <h3 className="text-lg font-bold text-forge-textPrimary mb-4">
@@ -131,7 +163,7 @@ export default function Dashboard() {
             </h3>
 
             {activeRoadmaps.length > 0 ? (
-              <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2">
+              <div className="flex-grow flex flex-col gap-4 max-h-[450px] overflow-y-auto pr-2">
                 {activeRoadmaps.map((activeRoadmap) => {
                   // ---- THE MAGIC: DYNAMIC PROGRESS CALCULATION ----
                   const roadmapTasks = tasks.filter(
@@ -140,7 +172,6 @@ export default function Dashboard() {
                   const roadmapCompleted = roadmapTasks.filter(
                     (t) => t.isCompleted,
                   ).length;
-                  // Avoid dividing by zero if a roadmap has no tasks yet
                   const dynamicProgress =
                     roadmapTasks.length > 0
                       ? Math.round(
@@ -159,11 +190,11 @@ export default function Dashboard() {
                           <div className="p-2 bg-forge-accent/10 rounded-lg text-forge-accent shrink-0">
                             <Map size={24} />
                           </div>
-                          <div>
-                            <h4 className="text-lg font-bold text-forge-textPrimary leading-tight">
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-base font-bold text-forge-textPrimary leading-tight truncate">
                               {activeRoadmap.title}
                             </h4>
-                            <span className="text-[10px] font-bold text-forge-accent bg-forge-accent/5 px-2 py-0.5 rounded uppercase tracking-wider mt-1.5 inline-block border border-forge-accent/20">
+                            <span className="text-[9px] font-bold text-forge-accent bg-forge-accent/5 px-2 py-0.5 rounded uppercase tracking-wider mt-1.5 inline-block border border-forge-accent/20">
                               {activeRoadmap.category || "General"}
                             </span>
                           </div>
@@ -178,9 +209,9 @@ export default function Dashboard() {
                               {dynamicProgress}%
                             </span>
                           </div>
-                          <div className="w-full bg-forge-surface border border-forge-border rounded-full h-2.5 overflow-hidden">
+                          <div className="w-full bg-forge-surface border border-forge-border rounded-full h-2 overflow-hidden">
                             <div
-                              className="bg-forge-accent h-2.5 rounded-full transition-all duration-1000"
+                              className="bg-forge-accent h-2 rounded-full transition-all duration-1000"
                               style={{ width: `${dynamicProgress}%` }}
                             ></div>
                           </div>
@@ -189,9 +220,9 @@ export default function Dashboard() {
 
                       <Link
                         to={`/dashboard/roadmaps/${activeRoadmap._id}`}
-                        className="mt-4 flex items-center justify-center gap-2 w-full py-2 bg-forge-surface border border-forge-border rounded-lg text-sm text-forge-textPrimary font-semibold hover:border-forge-accent hover:text-forge-accent hover:bg-forge-accent/5 transition-colors"
+                        className="mt-4 flex items-center justify-center gap-2 w-full py-1.5 bg-forge-surface border border-forge-border rounded-lg text-xs text-forge-textPrimary font-semibold hover:border-forge-accent hover:text-forge-accent hover:bg-forge-accent/5 transition-colors"
                       >
-                        View Full Roadmap <ArrowRight size={16} />
+                        View Full Roadmap <ArrowRight size={14} />
                       </Link>
                     </div>
                   );
@@ -205,54 +236,21 @@ export default function Dashboard() {
                 <h3 className="font-semibold text-forge-textPrimary">
                   No Active Roadmaps
                 </h3>
-                <p className="text-sm text-forge-textSecondary mt-1 mb-4 max-w-xs">
+                <p className="text-xs text-forge-textSecondary mt-1 mb-4 max-w-xs">
                   Go to the Roadmaps tab and click the Pin icon to set your
                   focus.
                 </p>
                 <Link
                   to="/dashboard/roadmaps"
-                  className="text-sm font-semibold text-forge-accent bg-forge-accent/10 px-4 py-2 rounded-xl hover:bg-forge-accent/20 transition-colors"
+                  className="text-xs font-semibold text-forge-accent bg-forge-accent/10 px-3 py-1.5 rounded-xl hover:bg-forge-accent/20 transition-colors"
                 >
                   Go to Roadmaps
                 </Link>
               </div>
             )}
           </div>
-
-          {/* Recently Completed Section */}
-          {recentlyCompleted.length > 0 && (
-            <div className="bg-forge-surface p-6 rounded-xl border border-forge-border shadow-brand animate-in slide-in-from-bottom-4 duration-500">
-              <h3 className="text-lg font-bold text-forge-textPrimary mb-4 flex items-center gap-2">
-                <CheckCircle2 size={20} className="text-forge-success" /> Today's
-                Wins
-              </h3>
-              <div className="space-y-3 max-h-[350px] overflow-y-auto pr-2">
-                {recentlyCompleted.map((task) => (
-                  <div
-                    key={task._id}
-                    className="flex items-center gap-3 p-2.5 bg-forge-success/5 border border-forge-success/20 rounded-lg opacity-90 shrink-0"
-                  >
-                    <div className="bg-forge-success/20 text-forge-success p-1.5 rounded-full">
-                      <Check size={14} strokeWidth={3} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-forge-textPrimary truncate line-through decoration-forge-success/30">
-                        {task.title}
-                      </p>
-                      <p className="text-[10px] font-bold text-forge-success uppercase tracking-tighter">
-                        Completed{" "}
-                        {new Date(task.completedAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
+
       </div>
     </div>
   );

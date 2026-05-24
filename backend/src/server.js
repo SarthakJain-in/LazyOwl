@@ -9,6 +9,7 @@ import roadmapRoutes from "./routes/roadmapRoutes.js";
 import noteRoutes from "./routes/noteRoutes.js";
 import noteFolderRoutes from "./routes/noteFolderRoutes.js";
 import moduleRoutes from "./routes/moduleRoutes.js";
+import activityRoutes from "./routes/activityRoutes.js";
 
 // Load environment variables
 // In production: .env.production (or .env)
@@ -53,6 +54,7 @@ app.use("/api/roadmaps", roadmapRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/note-folders", noteFolderRoutes);
 app.use("/api/modules", moduleRoutes);
+app.use("/api/activity", activityRoutes);
 
 app.get("/", (req, res) => {
   res.send("LazyOwl API is running...");
