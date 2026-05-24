@@ -1,6 +1,9 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
+import rateLimit from "express-rate-limit";
 import connectDB from "./config/db.js";
 
 import authRoutes from "./routes/authRoutes.js";
@@ -26,6 +29,36 @@ connectDB();
 
 const app = express();
 
+// Enable 'trust proxy' in production to read client IP behind Nginx reverse proxy
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+// 🛡️ Security Headers via Helmet
+app.use(helmet());
+
+// ⚡ Response Compression to optimize data transfer speeds
+app.use(compression());
+
+// 🛑 Global Rate Limiter: prevents abuse, DDoS, and excessive requests
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per 15 minutes
+  standardHeaders: true, // Return rate limit info in 'RateLimit-*' headers
+  legacyHeaders: false, // Disable older 'X-RateLimit-*' headers
+  message: { message: "Too many requests from this IP. Please try again in 15 minutes." },
+});
+app.use(globalLimiter);
+
+// 🔒 Stricter Rate Limiter for Authentication: Shields login and register endpoints
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // Limit each IP to 30 login/register requests per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many login/registration attempts. Please try again in 15 minutes." },
+});
+
 // CORS Configuration — locked to specific origin in production
 const corsOptions = {
   origin: process.env.NODE_ENV === "production" && process.env.CLIENT_URL
@@ -48,7 +81,7 @@ if (process.env.NODE_ENV === "production" && !process.env.CLIENT_URL) {
 app.use(express.json());
 
 // Mount routes
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/roadmaps", roadmapRoutes);
 app.use("/api/notes", noteRoutes);
