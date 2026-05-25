@@ -1,17 +1,27 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAppStore } from "../store/useAppStore";
-import { ChevronLeft, ChevronRight, Calendar, Check, X, Clock, Award, Maximize2, Minimize2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Check,
+  X,
+  Clock,
+  Award,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
 
 export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
   const { activity, fetchActivity } = useAppStore();
-  
+
   // Date States
   const today = new Date();
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth()); // 0-11
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [dropdownYear, setDropdownYear] = useState(selectedYear);
-  
+
   // Modal State for viewing a day's tasks
   const [activeModalDay, setActiveModalDay] = useState(null); // { date, tasks, focusSeconds }
 
@@ -19,8 +29,18 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
   // Month names
   const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
 
   // Fetch activity logs whenever month/year changes
@@ -64,7 +84,11 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
   // Generate calendar days
   const firstDayOfMonth = new Date(selectedYear, selectedMonth, 1);
   const startDayOfWeek = firstDayOfMonth.getDay(); // 0 (Sun) to 6 (Sat)
-  const totalDaysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+  const totalDaysInMonth = new Date(
+    selectedYear,
+    selectedMonth + 1,
+    0,
+  ).getDate();
   const prevMonthDays = new Date(selectedYear, selectedMonth, 0).getDate();
 
   const calendarDays = [];
@@ -107,7 +131,7 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
       const record = activity.find((a) => a.date === d.dateStr);
       return record ? record.tasks.length : 0;
     });
-  
+
   const maxCount = Math.max(...activeCompletions, 0);
 
   // Helper to determine background level class
@@ -119,17 +143,19 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
   const getIntensityClass = (level, compact = false) => {
     switch (level) {
-      case 1: 
+      case 1:
         return "bg-forge-success/20 hover:bg-forge-success/35 text-forge-success font-bold border-forge-success/20";
-      case 2: 
+      case 2:
         return "bg-forge-success/45 hover:bg-forge-success/60 text-white font-bold border-forge-success/30";
-      case 3: 
+      case 3:
         return "bg-forge-success/70 hover:bg-forge-success/85 text-white font-bold border-forge-success/40";
-      case 4: 
+      case 4:
         return `bg-forge-success hover:bg-forge-successHover text-forge-bg font-extrabold border-forge-success/60 ${
-          compact ? "shadow-[0_0_5px_rgba(5,205,153,0.3)]" : "shadow-[0_0_8px_rgba(5,205,153,0.4)]"
+          compact
+            ? "shadow-[0_0_5px_rgba(5,205,153,0.3)]"
+            : "shadow-[0_0_8px_rgba(5,205,153,0.4)]"
         }`;
-      default: 
+      default:
         return "bg-forge-surface hover:bg-forge-surfaceHover text-forge-textSecondary/40 border-forge-border/40";
     }
   };
@@ -146,18 +172,19 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
   // Render unified outer container with beautiful hardware-accelerated max-height animations
   return (
-    <div 
+    <div
       className={`bg-forge-surface rounded-xl border border-forge-border shadow-brand flex flex-col gap-4 overflow-hidden origin-top-right transition-all duration-500 ease-in-out ${
-        isExpanded 
-          ? "p-5 h-[540px] opacity-100" 
-          : "p-4 h-[260px] opacity-100"
+        isExpanded ? "p-5 h-[540px] opacity-100" : "p-4 h-[260px] opacity-100"
       }`}
     >
       {!isExpanded ? (
         /* COMPACT VIEW */
         <div className="flex flex-col gap-4 animate-in fade-in duration-500">
           {/* TOP ROW: Controls & Compact Icon-Only Expand Trigger */}
-          <div className="flex items-center justify-between w-full border-b border-forge-border/30 pb-3" ref={dropdownRef}>
+          <div
+            className="flex items-center justify-between w-full border-b border-forge-border/30 pb-3"
+            ref={dropdownRef}
+          >
             <div className="flex items-center gap-2">
               <div className="relative">
                 <button
@@ -182,7 +209,9 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       >
                         <ChevronLeft size={12} />
                       </button>
-                      <span className="text-xs font-bold text-forge-textPrimary">{dropdownYear}</span>
+                      <span className="text-xs font-bold text-forge-textPrimary">
+                        {dropdownYear}
+                      </span>
                       <button
                         onClick={() => setDropdownYear((prev) => prev + 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
@@ -191,10 +220,12 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                         <ChevronRight size={12} />
                       </button>
                     </div>
-                    
+
                     <div className="grid grid-cols-3 gap-1.5">
                       {months.map((m, idx) => {
-                        const isActive = selectedMonth === idx && selectedYear === dropdownYear;
+                        const isActive =
+                          selectedMonth === idx &&
+                          selectedYear === dropdownYear;
                         return (
                           <button
                             key={m}
@@ -266,26 +297,49 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
               const intensityLevel = getIntensityLevel(tasksCompleted);
               const cellColorClass = getIntensityClass(intensityLevel, true);
-              
-              const tooltipText = `${tasksCompleted} task${tasksCompleted === 1 ? "" : "s"} completed & ${formatFocusTime(focusSeconds)} focused`;
 
-              const dateObj = new Date(selectedYear, selectedMonth, day.dayNumber);
+              const tooltipText = `${tasksCompleted} task${tasksCompleted === 1 ? "" : "s"} completed`;
+
+              const dateObj = new Date(
+                selectedYear,
+                selectedMonth,
+                day.dayNumber,
+              );
               const formattedDate = dateObj.toLocaleDateString(undefined, {
-                weekday: 'short', month: 'short', day: 'numeric'
+                weekday: "short",
+                month: "short",
+                day: "numeric",
               });
 
+              const colIndex = idx % 7;
+              let tooltipAlignClass = "left-1/2 -translate-x-1/2 origin-bottom";
+              let arrowAlignClass = "left-1/2 -translate-x-1/2";
+              if (colIndex === 0) {
+                tooltipAlignClass = "left-0 translate-x-0 origin-bottom-left";
+                arrowAlignClass = "left-2.5 translate-x-0";
+              } else if (colIndex === 6) {
+                tooltipAlignClass = "right-0 translate-x-0 origin-bottom-right";
+                arrowAlignClass = "right-2.5 translate-x-0";
+              }
+
               return (
-                <div key={`compact-${day.dateStr}`} className="group relative w-full flex justify-center">
+                <div
+                  key={`compact-${day.dateStr}`}
+                  className="group relative w-full flex justify-center"
+                >
                   <button
                     onClick={() => {
                       if (dayRecord) {
                         setActiveModalDay({
                           date: day.dateStr,
                           formattedDate: dateObj.toLocaleDateString(undefined, {
-                            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
                           }),
                           tasks: dayRecord.tasks,
-                          focusSeconds: dayRecord.focusSeconds
+                          focusSeconds: dayRecord.focusSeconds,
                         });
                       }
                     }}
@@ -293,13 +347,16 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                   ></button>
 
                   {/* CSS Only Tooltip */}
-                  <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 scale-75 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 bg-slate-950/95 backdrop-blur text-white text-[10px] font-semibold py-1.5 px-2.5 rounded-lg shadow-xl whitespace-nowrap border border-slate-800 flex flex-col items-center gap-0.5">
-                    <span className="text-slate-400 font-medium text-[8px]">{formattedDate}</span>
+                  <div
+                    className={`pointer-events-none absolute bottom-full z-50 mb-2 scale-75 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 bg-slate-950/95 backdrop-blur text-white text-[10px] font-semibold py-1.5 px-2.5 rounded-lg shadow-xl whitespace-nowrap border border-slate-800 flex flex-col items-center gap-0.5 ${tooltipAlignClass}`}
+                  >
+                    <span className="text-slate-400 font-medium text-[8px]">
+                      {formattedDate}
+                    </span>
                     <span className="text-forge-success">{tooltipText}</span>
-                    {tasksCompleted > 0 && (
-                      <span className="text-[8px] text-forge-accent font-semibold">Click to view tasks</span>
-                    )}
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-950"></div>
+                    <div
+                      className={`absolute top-full -mt-1 border-4 border-transparent border-t-slate-950 ${arrowAlignClass}`}
+                    ></div>
                   </div>
                 </div>
               );
@@ -310,9 +367,14 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
         /* EXPANDED VIEW */
         <div className="flex flex-col gap-4 animate-in fade-in duration-500">
           {/* TOP HEADER: Title, Date Selectors & Minimize Trigger */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full border-b border-forge-border/30 pb-3 gap-3" ref={dropdownRef}>
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between w-full border-b border-forge-border/30 pb-3 gap-3"
+            ref={dropdownRef}
+          >
             <div>
-              <h3 className="text-lg font-bold text-forge-textPrimary">Productivity Map</h3>
+              <h3 className="text-lg font-bold text-forge-textPrimary">
+                Productivity Map
+              </h3>
             </div>
 
             <div className="flex items-center gap-2">
@@ -340,7 +402,9 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                       >
                         <ChevronLeft size={12} />
                       </button>
-                      <span className="text-xs font-bold text-forge-textPrimary">{dropdownYear}</span>
+                      <span className="text-xs font-bold text-forge-textPrimary">
+                        {dropdownYear}
+                      </span>
                       <button
                         onClick={() => setDropdownYear((prev) => prev + 1)}
                         className="p-1 hover:bg-forge-surfaceHover rounded text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer"
@@ -349,10 +413,12 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                         <ChevronRight size={12} />
                       </button>
                     </div>
-                    
+
                     <div className="grid grid-cols-3 gap-1.5">
                       {months.map((m, idx) => {
-                        const isActive = selectedMonth === idx && selectedYear === dropdownYear;
+                        const isActive =
+                          selectedMonth === idx &&
+                          selectedYear === dropdownYear;
                         return (
                           <button
                             key={m}
@@ -411,7 +477,10 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
             {/* Calendar Weekday Headers */}
             <div className="grid grid-cols-7 gap-2 mb-2 text-center">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <span key={day} className="text-xs font-bold text-forge-textSecondary uppercase tracking-widest py-1">
+                <span
+                  key={day}
+                  className="text-xs font-bold text-forge-textSecondary uppercase tracking-widest py-1"
+                >
                   {day}
                 </span>
               ))}
@@ -440,28 +509,56 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
                 const intensityLevel = getIntensityLevel(tasksCompleted);
                 const cellColorClass = getIntensityClass(intensityLevel);
-                
-                const tooltipText = `${tasksCompleted} task${tasksCompleted === 1 ? "" : "s"} completed & ${formatFocusTime(focusSeconds)} focused`;
+
+                const tooltipText = `${tasksCompleted} task${tasksCompleted === 1 ? "" : "s"} completed`;
 
                 // Formatted long date for tooltips
-                const dateObj = new Date(selectedYear, selectedMonth, day.dayNumber);
+                const dateObj = new Date(
+                  selectedYear,
+                  selectedMonth,
+                  day.dayNumber,
+                );
                 const formattedDate = dateObj.toLocaleDateString(undefined, {
-                  weekday: 'short', month: 'short', day: 'numeric'
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
                 });
 
+                const colIndex = idx % 7;
+                let tooltipAlignClass =
+                  "left-1/2 -translate-x-1/2 origin-bottom";
+                let arrowAlignClass = "left-1/2 -translate-x-1/2";
+                if (colIndex === 0) {
+                  tooltipAlignClass = "left-0 translate-x-0 origin-bottom-left";
+                  arrowAlignClass = "left-3 translate-x-0";
+                } else if (colIndex === 6) {
+                  tooltipAlignClass =
+                    "right-0 translate-x-0 origin-bottom-right";
+                  arrowAlignClass = "right-3 translate-x-0";
+                }
+
                 return (
-                  <div key={day.dateStr} className="group relative h-10 md:h-12 xl:h-14 w-full">
+                  <div
+                    key={day.dateStr}
+                    className="group relative h-10 md:h-12 xl:h-14 w-full"
+                  >
                     {/* Visual Square */}
                     <button
                       onClick={() => {
                         if (dayRecord) {
                           setActiveModalDay({
                             date: day.dateStr,
-                            formattedDate: dateObj.toLocaleDateString(undefined, {
-                              weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-                            }),
+                            formattedDate: dateObj.toLocaleDateString(
+                              undefined,
+                              {
+                                weekday: "long",
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              },
+                            ),
                             tasks: dayRecord.tasks,
-                            focusSeconds: dayRecord.focusSeconds
+                            focusSeconds: dayRecord.focusSeconds,
                           });
                         }
                       }}
@@ -476,14 +573,22 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                     </button>
 
                     {/* CSS Only High-Fidelity Tooltip */}
-                    <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 scale-75 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 bg-slate-950/95 backdrop-blur text-white text-[11px] font-semibold py-1.5 px-3 rounded-lg shadow-xl whitespace-nowrap border border-slate-800 flex flex-col items-center gap-0.5">
-                      <span className="text-slate-400 font-medium text-[9px]">{formattedDate}</span>
+                    <div
+                      className={`pointer-events-none absolute bottom-full z-50 mb-2 scale-75 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 bg-slate-950/95 backdrop-blur text-white text-[11px] font-semibold py-1.5 px-3 rounded-lg shadow-xl whitespace-nowrap border border-slate-800 flex flex-col items-center gap-0.5 ${tooltipAlignClass}`}
+                    >
+                      <span className="text-slate-400 font-medium text-[9px]">
+                        {formattedDate}
+                      </span>
                       <span className="text-forge-success">{tooltipText}</span>
                       {tasksCompleted > 0 && (
-                        <span className="text-[9px] text-forge-accent font-medium">Click to view tasks</span>
+                        <span className="text-[9px] text-forge-accent font-medium">
+                          Click to view tasks
+                        </span>
                       )}
                       {/* Arrow tooltip indicator */}
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-950"></div>
+                      <div
+                        className={`absolute top-full -mt-1 border-4 border-transparent border-t-slate-950 ${arrowAlignClass}`}
+                      ></div>
                     </div>
                   </div>
                 );
@@ -493,15 +598,21 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
 
           {/* BOTTOM ROW: Legend Guide */}
           <div className="flex items-center justify-between border-t border-forge-border/30 pt-3 mt-1">
-            <span className="text-[10px] font-medium text-forge-textSecondary uppercase tracking-wider">Legend</span>
+            <span className="text-[10px] font-medium text-forge-textSecondary uppercase tracking-wider">
+              Legend
+            </span>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-semibold text-forge-textSecondary">Less</span>
+              <span className="text-[10px] font-semibold text-forge-textSecondary">
+                Less
+              </span>
               <div className="w-3.5 h-3.5 rounded bg-forge-surface border border-forge-border/40"></div>
               <div className="w-3.5 h-3.5 rounded bg-forge-success/25"></div>
               <div className="w-3.5 h-3.5 rounded bg-forge-success/50"></div>
               <div className="w-3.5 h-3.5 rounded bg-forge-success/75"></div>
               <div className="w-3.5 h-3.5 rounded bg-forge-success"></div>
-              <span className="text-[10px] font-semibold text-forge-textSecondary">More</span>
+              <span className="text-[10px] font-semibold text-forge-textSecondary">
+                More
+              </span>
             </div>
           </div>
         </div>
@@ -517,20 +628,24 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
         {/* Glass Overlay backdrop */}
-        <div 
+        <div
           onClick={() => setActiveModalDay(null)}
           className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
         ></div>
-        
+
         {/* Modal Content Box */}
         <div className="bg-forge-surface border border-forge-border rounded-2xl shadow-brand w-full max-w-lg p-6 relative z-50 overflow-hidden animate-in zoom-in-95 duration-200">
           {/* Modal Header */}
           <div className="flex items-start justify-between mb-4 border-b border-forge-border/40 pb-3">
             <div>
-              <h4 className="text-lg font-bold text-forge-textPrimary">Day Details</h4>
-              <p className="text-xs text-forge-textSecondary mt-0.5">{activeModalDay.formattedDate}</p>
+              <h4 className="text-lg font-bold text-forge-textPrimary">
+                Day Details
+              </h4>
+              <p className="text-xs text-forge-textSecondary mt-0.5">
+                {activeModalDay.formattedDate}
+              </p>
             </div>
-            <button 
+            <button
               onClick={() => setActiveModalDay(null)}
               className="p-1.5 hover:bg-forge-surfaceHover rounded-lg text-forge-textSecondary hover:text-forge-textPrimary cursor-pointer transition-colors"
               aria-label="Close details"
@@ -546,8 +661,12 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 <Award size={18} />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-forge-textSecondary tracking-wider block">Tasks Completed</span>
-                <span className="text-base font-extrabold text-forge-textPrimary">{activeModalDay.tasks.length}</span>
+                <span className="text-[10px] uppercase font-bold text-forge-textSecondary tracking-wider block">
+                  Tasks Completed
+                </span>
+                <span className="text-base font-extrabold text-forge-textPrimary">
+                  {activeModalDay.tasks.length}
+                </span>
               </div>
             </div>
 
@@ -556,32 +675,38 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 <Clock size={18} />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-forge-textSecondary tracking-wider block">Focus Session</span>
-                <span className="text-base font-extrabold text-forge-textPrimary">{formatFocusTime(activeModalDay.focusSeconds)}</span>
+                <span className="text-[10px] uppercase font-bold text-forge-textSecondary tracking-wider block">
+                  Focus Session
+                </span>
+                <span className="text-base font-extrabold text-forge-textPrimary">
+                  {formatFocusTime(activeModalDay.focusSeconds)}
+                </span>
               </div>
             </div>
           </div>
 
           {/* Task list details */}
           <div className="space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-forge-textSecondary">Wins on this day</h5>
-            
+            <h5 className="text-xs font-bold uppercase tracking-wider text-forge-textSecondary">
+              Wins on this day
+            </h5>
+
             <div className="max-h-[220px] overflow-y-auto pr-1 space-y-2.5">
               {activeModalDay.tasks.length > 0 ? (
                 activeModalDay.tasks.map((task) => (
-                  <div 
+                  <div
                     key={task._id}
                     className="flex items-start gap-3 p-3 bg-forge-bg/60 border border-forge-border/40 rounded-xl hover:border-forge-accent/30 transition-colors shrink-0"
                   >
                     <div className="bg-forge-success/10 text-forge-success p-1 rounded-full mt-0.5 shrink-0">
                       <Check size={12} strokeWidth={3} />
                     </div>
-                    
+
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-forge-textPrimary leading-tight break-words">
                         {task.title}
                       </p>
-                      
+
                       <div className="flex items-center gap-2 mt-1.5">
                         {task.durationMinutes && (
                           <span className="text-[9px] font-bold bg-forge-surface border border-forge-border px-1.5 py-0.5 rounded text-forge-textSecondary">
@@ -599,7 +724,9 @@ export default function TaskActivityGrid({ isExpanded, onToggleExpand }) {
                 ))
               ) : (
                 <div className="py-6 text-center border border-dashed border-forge-border rounded-xl bg-forge-bg/25">
-                  <p className="text-sm text-forge-textSecondary">No tasks were checked off on this day.</p>
+                  <p className="text-sm text-forge-textSecondary">
+                    No tasks were checked off on this day.
+                  </p>
                 </div>
               )}
             </div>

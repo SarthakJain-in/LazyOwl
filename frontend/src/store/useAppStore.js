@@ -175,7 +175,9 @@ export const useAppStore = create((set, get) => ({
 
     activeRequests.streak = (async () => {
       try {
-        const response = await fetch(`${BASE_URL}/api/tasks/streak`, {
+        const d = new Date();
+        const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const response = await fetch(`${BASE_URL}/api/tasks/streak?localDate=${localDate}`, {
           headers: { ...getAuthHeaders() },
         });
         const data = await response.json();
@@ -250,7 +252,8 @@ export const useAppStore = create((set, get) => ({
 
     if (taskToToggle) {
       const isNowCompleted = !taskToToggle.isCompleted;
-      const todayStr = new Date().toISOString().split("T")[0]; // client local date format YYYY-MM-DD
+      const d = new Date();
+      const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; // client local date format YYYY-MM-DD
 
       if (isNowCompleted) {
         // Complete: Add task reference to activity store
@@ -324,7 +327,8 @@ export const useAppStore = create((set, get) => ({
 
     try {
       // 2. Call the backend with the client local date string (for timezone safety)
-      const todayStr = new Date().toISOString().split("T")[0];
+      const d2 = new Date();
+      const todayStr = `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, "0")}-${String(d2.getDate()).padStart(2, "0")}`;
       const response = await fetch(`${BASE_URL}/api/tasks/${taskId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },

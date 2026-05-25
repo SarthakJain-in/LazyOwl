@@ -41,13 +41,15 @@ export const authService = {
 
   addFocusTime: async (focusSeconds) => {
     const numericSeconds = Number(focusSeconds);
+    const d = new Date();
+    const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const response = await fetch(`${API_URL}/focus`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
         ...getAuthHeaders()
       },
-      body: JSON.stringify({ focusSeconds: numericSeconds }),
+      body: JSON.stringify({ focusSeconds: numericSeconds, localDate }),
     });
 
     const data = await response.json();

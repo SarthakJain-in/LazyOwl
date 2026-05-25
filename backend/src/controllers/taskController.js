@@ -229,45 +229,40 @@ export const deleteTask = async (req, res) => {
 // @route   GET /api/tasks/streak
 export const getTaskStreak = async (req, res) => {
   try {
-    // Get all tasks belonging to the authenticated user's roadmaps
-    const userRoadmaps = await Roadmap.find({ userId: req.user._id }).select("_id");
-    const roadmapIds = userRoadmaps.map((r) => r._id);
+    const todayStr = req.query.localDate || new Date().toISOString().split("T")[0];
 
-    const completedTasks = await Task.find({
-      roadmapId: { $in: roadmapIds },
-      isCompleted: true,
-    })
-      .select("completedAt")
-      .sort({ completedAt: -1 });
+    // Find all daily activities for this user where at least one task was completed
+    const activities = await DailyActivity.find({
+      userId: req.user._id,
+      "tasks.0": { $exists: true }
+    }).sort({ date: -1 });
 
-    if (completedTasks.length === 0) return res.status(200).json({ streak: 0 });
+    if (activities.length === 0) return res.status(200).json({ streak: 0 });
 
-    // 2. Normalize dates to YYYY-MM-DD to handle multiple tasks in one day
-    const uniqueDates = [
-      ...new Set(
-        completedTasks.map(
-          (t) => new Date(t.completedAt).toISOString().split("T")[0],
-        ),
-      ),
-    ];
+    const uniqueDates = activities.map((a) => a.date); // already sorted descending
 
-    let streak = 0;
-    let today = new Date();
-    let currentDateToCheck = new Date();
+    // Calculate yesterday relative to todayStr
+    const [year, month, day] = todayStr.split("-").map(Number);
+    const todayDate = new Date(year, month - 1, day);
+    const yesterdayDate = new Date(todayDate);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    
+    const yesterdayStr = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, "0")}-${String(yesterdayDate.getDate()).padStart(2, "0")}`;
 
-    // 3. Check if user completed something today or yesterday to keep streak alive
-    const todayStr = today.toISOString().split("T")[0];
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split("T")[0];
-
+    // If the most recent completion is neither today nor yesterday, streak is 0
     if (uniqueDates[0] !== todayStr && uniqueDates[0] !== yesterdayStr) {
       return res.status(200).json({ streak: 0 });
     }
 
-    // 4. Count backwards
+    let streak = 0;
+    // Start counting backwards from the most recent active date that keeps the streak alive
+    // (if they completed a task today, start from today; otherwise start from yesterday)
+    let currentDateToCheck = uniqueDates.includes(todayStr) 
+      ? new Date(todayDate) 
+      : new Date(yesterdayDate);
+
     for (let i = 0; i < uniqueDates.length; i++) {
-      const checkStr = currentDateToCheck.toISOString().split("T")[0];
+      const checkStr = `${currentDateToCheck.getFullYear()}-${String(currentDateToCheck.getMonth() + 1).padStart(2, "0")}-${String(currentDateToCheck.getDate()).padStart(2, "0")}`;
 
       if (uniqueDates.includes(checkStr)) {
         streak++;
