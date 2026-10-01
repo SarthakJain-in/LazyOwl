@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 
 import authRoutes from "./routes/authRoutes.js";
@@ -88,6 +89,30 @@ app.use("/api/notes", noteRoutes);
 app.use("/api/note-folders", noteFolderRoutes);
 app.use("/api/modules", moduleRoutes);
 app.use("/api/activity", activityRoutes);
+
+// Health check endpoints for Render, monitoring tools, and uptime checks
+const getHealthStatus = (req, res) => {
+  const dbStatusMap = {
+    0: "disconnected",
+    1: "connected",
+    2: "connecting",
+    3: "disconnecting",
+  };
+
+  const dbState = dbStatusMap[mongoose.connection.readyState] || "unknown";
+  const isHealthy = mongoose.connection.readyState === 1;
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? "ok" : "degraded",
+    uptime: `${Math.floor(process.uptime())}s`,
+    timestamp: new Date().toISOString(),
+    database: dbState,
+    environment: process.env.NODE_ENV || "development",
+  });
+};
+
+app.get("/health", getHealthStatus);
+app.get("/api/health", getHealthStatus);
 
 app.get("/", (req, res) => {
   res.send("LazyOwl API is running...");
