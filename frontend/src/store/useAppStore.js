@@ -6,6 +6,7 @@ import { noteService } from "../services/noteService";
 import { noteFolderService } from "../services/noteFolderService";
 import { authService, requestJson } from "../services/authService";
 import { activityService } from "../services/activityService";
+import { practiceTopicService } from "../services/practiceTopicService";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -18,6 +19,7 @@ const activeRequests = {
   tasks: null,
   streak: null,
   roadmaps: null,
+  practiceTopics: null,
   activity: {}, // maps monthStr -> Promise
 };
 
@@ -27,6 +29,8 @@ export const useAppStore = create((set, get) => ({
   roadmaps: [],
   notes: [],
   noteFolders: [],
+  practiceTopics: [],
+  practiceTopicsLoaded: false,
   streak: 0,
   activity: [],
   activityCache: {}, // Local memory cache for fast month transitions
@@ -124,6 +128,8 @@ export const useAppStore = create((set, get) => ({
       roadmaps: [],
       notes: [],
       noteFolders: [],
+      practiceTopics: [],
+      practiceTopicsLoaded: false,
       streak: 0,
       error: null,
     });
@@ -701,6 +707,26 @@ export const useAppStore = create((set, get) => ({
     } catch (error) {
       console.error("Error deleting note folder:", error);
     }
+  },
+
+  // --- PRACTICE TOPICS ---
+  fetchPracticeTopics: async () => {
+    if (activeRequests.practiceTopics) return activeRequests.practiceTopics;
+
+    activeRequests.practiceTopics = (async () => {
+      try {
+        const data = await practiceTopicService.getAllTopics();
+        set({ practiceTopics: data, practiceTopicsLoaded: true });
+        return data;
+      } catch (error) {
+        console.error("Error fetching practice topics:", error);
+        throw error;
+      } finally {
+        activeRequests.practiceTopics = null;
+      }
+    })();
+
+    return activeRequests.practiceTopics;
   },
 }));
 

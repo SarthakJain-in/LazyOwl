@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { practiceTopicService } from "../services/practiceTopicService";
 import { practiceQuestionService } from "../services/practiceQuestionService";
+import { useAppStore } from "../store/useAppStore";
 import PageLoader from "../components/PageLoader";
 import ConfirmDialog from "../components/ConfirmDialog";
 import TopicFormModal from "../components/practice/TopicFormModal";
@@ -68,9 +69,11 @@ export default function Practice() {
     setSearchParams({ tab: tabId });
   };
 
-  const [topics, setTopics] = useState([]);
+  const topics = useAppStore((s) => s.practiceTopics);
+  const practiceTopicsLoaded = useAppStore((s) => s.practiceTopicsLoaded);
+  const fetchPracticeTopics = useAppStore((s) => s.fetchPracticeTopics);
+
   const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Selected topic opens its question list (single-section Roadmaps-style flow)
@@ -99,9 +102,8 @@ export default function Practice() {
   });
 
   const loadTopics = useCallback(async () => {
-    const data = await practiceTopicService.getAllTopics();
-    setTopics(data);
-  }, []);
+    await fetchPracticeTopics();
+  }, [fetchPracticeTopics]);
 
   const loadQuestions = useCallback(async () => {
     if (!selectedTopicId) {
@@ -125,8 +127,6 @@ export default function Practice() {
         await Promise.all([loadTopics(), loadQuestions()]);
       } catch (err) {
         if (mounted) setError(err.message || "Failed to load practice data");
-      } finally {
-        if (mounted) setLoading(false);
       }
     };
     fetchAll();
@@ -217,7 +217,7 @@ export default function Practice() {
 
   const activeTopic = topics.find((t) => t._id === selectedTopicId);
 
-  if (loading && topics.length === 0) {
+  if (!practiceTopicsLoaded && topics.length === 0) {
     return <PageLoader />;
   }
 
