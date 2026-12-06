@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAppStore } from "../store/useAppStore";
 import DOMPurify from "dompurify";
 import RichTextEditor from "../components/RichTextEditor";
+import ConfirmDialog from "../components/ConfirmDialog";
 import {
   Search,
   FileText,
@@ -40,6 +41,13 @@ export default function KnowledgeBase() {
   });
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmLabel: "Delete",
+    onConfirm: null,
+  });
   const [expandedFolders, setExpandedFolders] = useState({});
 
   // Modal State
@@ -127,21 +135,27 @@ export default function KnowledgeBase() {
     setIsFolderModalOpen(false);
   };
 
-  const handleDeleteFolder = async (e, folderId, folderName, noteCount) => {
+  const handleDeleteFolder = (e, folderId, folderName, noteCount) => {
     e.stopPropagation();
     const msg =
       noteCount > 0
         ? `Are you sure you want to delete "${folderName}" and ALL ${noteCount} notes inside it?`
         : `Are you sure you want to delete the empty folder "${folderName}"?`;
 
-    if (window.confirm(msg)) {
-      await deleteNoteFolder(folderId);
-
-      if (selectedNote && selectedNote.folderId === folderId) {
-        setSelectedNote(null);
-        setIsEditing(false);
-      }
-    }
+    setConfirmState({
+      isOpen: true,
+      title: "Delete Folder?",
+      message: msg,
+      confirmLabel: "Delete Folder",
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, isOpen: false }));
+        await deleteNoteFolder(folderId);
+        if (selectedNote && selectedNote.folderId === folderId) {
+          setSelectedNote(null);
+          setIsEditing(false);
+        }
+      },
+    });
   };
 
   // --- DRAG AND DROP (USING IDs) ---
@@ -204,13 +218,20 @@ export default function KnowledgeBase() {
     }
   };
 
-  const handleDeleteNote = async () => {
+  const handleDeleteNote = () => {
     if (!selectedNote) return;
-    if (window.confirm("Are you sure you want to delete this note?")) {
-      await deleteNote(selectedNote._id);
-      setSelectedNote(null);
-      setIsEditing(false);
-    }
+    setConfirmState({
+      isOpen: true,
+      title: "Delete Note?",
+      message: `Are you sure you want to delete "${selectedNote.title || "this note"}"?`,
+      confirmLabel: "Delete Note",
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, isOpen: false }));
+        await deleteNote(selectedNote._id);
+        setSelectedNote(null);
+        setIsEditing(false);
+      },
+    });
   };
 
   // --- DATA FILTERING ---
@@ -611,6 +632,16 @@ export default function KnowledgeBase() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmState.isOpen}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmLabel={confirmState.confirmLabel}
+        variant="danger"
+        onConfirm={confirmState.onConfirm}
+        onClose={() => setConfirmState((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

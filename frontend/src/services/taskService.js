@@ -1,62 +1,39 @@
-import { getAuthHeaders } from "./authService";
+import { requestJson } from "./authService";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const API_URL = `${BASE_URL}/api/tasks`;
 
 export const taskService = {
-  getTasks: async () => {
-    const response = await fetch(API_URL, {
-      headers: { ...getAuthHeaders() },
-    });
-    if (!response.ok) throw new Error("Failed to fetch tasks");
-    return response.json();
-  },
+  getTasks: () => requestJson(API_URL, {}, "Failed to fetch tasks"),
 
-  createTask: async (taskData) => {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      body: JSON.stringify(taskData),
-    });
-    if (!response.ok) throw new Error("Failed to create task");
-    return response.json();
-  },
+  createTask: (taskData) =>
+    requestJson(
+      API_URL,
+      { method: "POST", body: JSON.stringify(taskData) },
+      "Failed to create task"
+    ),
 
-  toggleTask: async (id) => {
-    const response = await fetch(`${API_URL}/${id}/status`, {
-      method: "PATCH",
-      headers: { ...getAuthHeaders() },
-    });
-    if (!response.ok) throw new Error("Failed to update task status");
-    return response.json();
-  },
+  toggleTask: (id) =>
+    requestJson(
+      `${API_URL}/${id}/status`,
+      { method: "PATCH" },
+      "Failed to update task status"
+    ),
 
-  updateTask: async (id, taskData) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      body: JSON.stringify(taskData),
-    });
-    if (!response.ok) throw new Error("Failed to update task");
-    return response.json();
-  },
+  updateTask: (id, taskData) =>
+    requestJson(
+      `${API_URL}/${id}`,
+      { method: "PUT", body: JSON.stringify(taskData) },
+      "Failed to update task"
+    ),
 
-  reorderTasks: async (tasksArray) => {
-    const response = await fetch(`${API_URL}/reorder`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      body: JSON.stringify({ tasks: tasksArray }),
-    });
-    if (!response.ok) throw new Error("Failed to reorder tasks");
-    return response.json();
-  },
+  reorderTasks: (tasksArray) =>
+    requestJson(
+      `${API_URL}/reorder`,
+      { method: "PATCH", body: JSON.stringify({ tasks: tasksArray }) },
+      "Failed to reorder tasks"
+    ),
 
-  deleteTask: async (id) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: "DELETE",
-      headers: { ...getAuthHeaders() },
-    });
-    if (!response.ok) throw new Error("Failed to delete task");
-    return response.json();
-  },
+  deleteTask: (id) =>
+    requestJson(`${API_URL}/${id}`, { method: "DELETE" }, "Failed to delete task"),
 };

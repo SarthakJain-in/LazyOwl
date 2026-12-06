@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import TaskDetailModal from "../components/TaskDetailModal";
 import PageLoader from "../components/PageLoader";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
@@ -89,6 +90,15 @@ export default function RoadmapDetail() {
   const [isEditMode, setIsEditMode] = useState(isCreateMode);
   const [expandedTasks, setExpandedTasks] = useState([]);
   const [isCreating, setIsCreating] = useState(false);
+  const [dialogState, setDialogState] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmLabel: "Confirm",
+    variant: "danger",
+    isAlert: false,
+    onConfirm: null,
+  });
 
   const toggleTaskExpand = (taskId, e) => {
     e.stopPropagation();
@@ -198,22 +208,40 @@ export default function RoadmapDetail() {
   };
 
   // Delete Handlers
-  const handleDeleteRoadmap = async () => {
-    if (window.confirm("Delete this roadmap entirely?")) {
-      await deleteRoadmap(id);
-      navigate("/dashboard/roadmaps");
-    }
+  const handleDeleteRoadmap = () => {
+    setDialogState({
+      isOpen: true,
+      title: "Delete Roadmap?",
+      message: "This will permanently delete this roadmap, its modules, and tasks.",
+      confirmLabel: "Delete Roadmap",
+      variant: "danger",
+      isAlert: false,
+      onConfirm: async () => {
+        setDialogState((prev) => ({ ...prev, isOpen: false }));
+        await deleteRoadmap(id);
+        navigate("/dashboard/roadmaps");
+      },
+    });
   };
 
   const handleDeleteModule = (moduleId) => {
-    if (window.confirm("Delete this module and its tasks?")) {
-      if (isCreateMode) {
-        setDraftModules((prev) => prev.filter((m) => m._id !== moduleId));
-        setDraftTasks((prev) => prev.filter((t) => t.moduleId !== moduleId));
-      } else {
-        deleteModule(moduleId);
-      }
-    }
+    setDialogState({
+      isOpen: true,
+      title: "Delete Module?",
+      message: "This will permanently delete this module and all tasks inside it.",
+      confirmLabel: "Delete Module",
+      variant: "danger",
+      isAlert: false,
+      onConfirm: () => {
+        setDialogState((prev) => ({ ...prev, isOpen: false }));
+        if (isCreateMode) {
+          setDraftModules((prev) => prev.filter((m) => m._id !== moduleId));
+          setDraftTasks((prev) => prev.filter((t) => t.moduleId !== moduleId));
+        } else {
+          deleteModule(moduleId);
+        }
+      },
+    });
   };
 
   const handleDeleteTask = (e, taskId) => {
@@ -291,7 +319,18 @@ export default function RoadmapDetail() {
   };
 
   const handleCreateSubmit = async () => {
-    if (!draftRoadmap.title.trim()) return alert("Roadmap needs a title!");
+    if (!draftRoadmap.title.trim()) {
+      setDialogState({
+        isOpen: true,
+        title: "Missing Title",
+        message: "Roadmap needs a title before it can be created.",
+        confirmLabel: "OK",
+        variant: "info",
+        isAlert: true,
+        onConfirm: null,
+      });
+      return;
+    }
     if (isCreating) return;
     
     setIsCreating(true);
@@ -325,7 +364,15 @@ export default function RoadmapDetail() {
       navigate(`/dashboard/roadmaps/${rm._id}`);
     } catch (error) {
       console.error("Error creating roadmap:", error);
-      alert("Failed to create roadmap. Please try again.");
+      setDialogState({
+        isOpen: true,
+        title: "Creation Failed",
+        message: "Failed to create roadmap. Please try again.",
+        confirmLabel: "OK",
+        variant: "danger",
+        isAlert: true,
+        onConfirm: null,
+      });
     } finally {
       setIsCreating(false);
     }
@@ -766,6 +813,17 @@ export default function RoadmapDetail() {
         onClose={() => setSelectedTask(null)}
         onComplete={handleGracefulComplete}
         onUndo={(taskId) => toggleTask(taskId)}
+      />
+
+      <ConfirmDialog
+        isOpen={dialogState.isOpen}
+        title={dialogState.title}
+        message={dialogState.message}
+        confirmLabel={dialogState.confirmLabel}
+        variant={dialogState.variant}
+        isAlert={dialogState.isAlert}
+        onConfirm={dialogState.onConfirm}
+        onClose={() => setDialogState((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

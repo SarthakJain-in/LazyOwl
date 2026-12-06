@@ -4,8 +4,7 @@ import { roadmapService } from "../services/roadmapService";
 import { moduleService } from "../services/moduleService";
 import { noteService } from "../services/noteService";
 import { noteFolderService } from "../services/noteFolderService";
-import { authService } from "../services/authService";
-import { getAuthHeaders } from "../services/authService";
+import { authService, requestJson } from "../services/authService";
 import { activityService } from "../services/activityService";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -177,10 +176,11 @@ export const useAppStore = create((set, get) => ({
       try {
         const d = new Date();
         const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const response = await fetch(`${BASE_URL}/api/tasks/streak?localDate=${localDate}`, {
-          headers: { ...getAuthHeaders() },
-        });
-        const data = await response.json();
+        const data = await requestJson(
+          `${BASE_URL}/api/tasks/streak?localDate=${localDate}`,
+          {},
+          "Failed to fetch streak"
+        );
         set({ streak: data.streak });
       } catch (error) {
         console.error("Error fetching streak:", error);
@@ -329,15 +329,14 @@ export const useAppStore = create((set, get) => ({
       // 2. Call the backend with the client local date string (for timezone safety)
       const d2 = new Date();
       const todayStr = `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, "0")}-${String(d2.getDate()).padStart(2, "0")}`;
-      const response = await fetch(`${BASE_URL}/api/tasks/${taskId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        body: JSON.stringify({ localDate: todayStr }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update task status");
-      }
+      await requestJson(
+        `${BASE_URL}/api/tasks/${taskId}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ localDate: todayStr }),
+        },
+        "Failed to update task status"
+      );
 
       // 3. Success! Now fetch the fresh data that the backend just recalculated
       await Promise.all([get().fetchRoadmaps(), get().fetchStreak()]);
@@ -704,3 +703,9 @@ export const useAppStore = create((set, get) => ({
     }
   },
 }));
+
+if (typeof window !== "undefined") {
+  window.addEventListener("auth:unauthorized", () => {
+    useAppStore.getState().logout();
+  });
+}

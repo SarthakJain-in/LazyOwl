@@ -1,6 +1,6 @@
 import { Suspense, useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Map, Focus, BookOpen, LogOut } from "lucide-react";
+import { LayoutDashboard, Map, Focus, BookOpen, GraduationCap, LogOut } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle";
 import PageLoader from "../components/PageLoader";
 import { useAppStore } from "../store/useAppStore";
@@ -20,6 +20,7 @@ export default function AppLayout() {
     { name: "Roadmaps", path: "/dashboard/roadmaps", icon: Map },
     { name: "Focus", path: "/dashboard/focus", icon: Focus },
     { name: "Knowledge", path: "/dashboard/knowledge", icon: BookOpen },
+    { name: "Practice", path: "/dashboard/practice", icon: GraduationCap },
   ];
 
   const NavLinks = ({ isMobile }) => (

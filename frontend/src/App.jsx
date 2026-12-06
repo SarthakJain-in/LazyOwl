@@ -14,6 +14,7 @@ const Roadmaps = lazy(() => import("./pages/Roadmaps"));
 const Focus = lazy(() => import("./pages/Focus"));
 const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
 const RoadmapDetail = lazy(() => import("./pages/RoadmapDetail"));
+const Practice = lazy(() => import("./pages/Practice"));
 
 function App() {
   const { initTheme, user } = useAppStore();
@@ -61,6 +62,7 @@ function App() {
             <Route path="roadmaps/:id" element={<RoadmapDetail />} />
             <Route path="focus" element={<Focus />} />
             <Route path="knowledge" element={<KnowledgeBase />} />
+            <Route path="practice" element={<Practice />} />
           </Route>
         </Route>
 
